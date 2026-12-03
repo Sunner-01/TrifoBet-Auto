@@ -193,6 +193,17 @@ jobs:
       - name: Verificar sitio público
         env:
           SITE_URL: ${{ steps.tunnel.outputs.url }}
+          PUBLIC_IP: ${{ steps.vm.outputs.ip }}
         run: |
-          curl -4fsS --retry 10 --retry-all-errors --retry-delay 5 "$SITE_URL/api/pais" >/dev/null
-          curl -4fsS --retry 10 --retry-all-errors --retry-delay 5 "$SITE_URL/" >/dev/null
+          curl -4fsS --connect-timeout 10 --max-time 20 "http://$PUBLIC_IP/api/pais" >/dev/null
+          for attempt in {1..30}; do
+            echo "Verificando DNS y acceso Cloudflare: intento $attempt/30"
+            if curl -4fsS --connect-timeout 10 --max-time 20 "$SITE_URL/api/pais" >/dev/null && \
+               curl -4fsS --connect-timeout 10 --max-time 20 "$SITE_URL/" >/dev/null; then
+              printf 'Web: %s\nAdministración: %s/admin\nIP pública: %s\n' "$SITE_URL" "$SITE_URL" "$PUBLIC_IP" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "La VM responde por IP, pero la URL temporal de Cloudflare sigue inaccesible."
+          exit 1
