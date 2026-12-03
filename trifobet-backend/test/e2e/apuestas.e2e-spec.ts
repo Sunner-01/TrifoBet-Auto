@@ -1,7 +1,7 @@
 /**
  * test/e2e/apuestas.e2e-spec.ts
  *
- * PRUEBAS E2E — Apuestas comentario
+ * PRUEBAS E2E — Apuestas. Prueba de despliegue.
  * 5 casos completos.
  */
 
