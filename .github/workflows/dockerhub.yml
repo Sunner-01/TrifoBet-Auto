@@ -79,6 +79,9 @@ jobs:
   deploy:
     name: Crear OCI y configurar con Ansible
     needs: publish
+    outputs:
+      public_ip: ${{ steps.vm.outputs.ip }}
+      site_url: ${{ steps.tunnel.outputs.url }}
     runs-on: ubuntu-24.04
     concurrency:
       group: trifobet-infrastructure
@@ -207,3 +210,48 @@ jobs:
           done
           echo "La VM responde por IP, pero la URL temporal de Cloudflare sigue inaccesible."
           exit 1
+
+  android:
+    name: Preparar APK conectado al backend
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.6'
+          channel: stable
+          cache: true
+      - name: Configurar URL del despliegue
+        env:
+          SITE_URL: ${{ needs.deploy.outputs.site_url }}
+          PUBLIC_IP: ${{ needs.deploy.outputs.public_ip }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          url = os.environ['SITE_URL'].rstrip('/')
+          config = {'API_BASE_URL': url + '/api'}
+          pathlib.Path('TrifoBetApp/deployment.json').write_text(json.dumps(config, indent=2))
+          pathlib.Path('TrifoBetApp/conexion.txt').write_text('Backend: ' + url + '/api\nIP: ' + os.environ['PUBLIC_IP'] + '\nURL temporal de Cloudflare: puede cambiar al reiniciar el tunel.\n')
+          PY
+      - name: Instalar dependencias Flutter
+        working-directory: TrifoBetApp
+        run: flutter pub get
+      - name: Generar APK para instalar en Android
+        working-directory: TrifoBetApp
+        run: flutter build apk --release --dart-define-from-file=deployment.json
+      - name: Guardar APK y configuración
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrifoBet-Android
+          path: |
+            TrifoBetApp/build/app/outputs/flutter-apk/app-release.apk
+            TrifoBetApp/deployment.json
+            TrifoBetApp/conexion.txt
+          if-no-files-found: error
+          retention-days: 14
