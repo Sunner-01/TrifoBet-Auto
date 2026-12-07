@@ -10,9 +10,13 @@ permissions:
 
 jobs:
   test:
-    name: Unitarias, integración y E2E
+    name: Pruebas ${{ matrix.category }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        category: [unit, integration, e2e, functional, nonfunctional, smoke]
     defaults:
       run:
         working-directory: trifobet-backend
@@ -29,28 +33,54 @@ jobs:
         run: npm ci
       - name: Compilar backend
         run: npm run build
-      - name: Pruebas unitarias
-        run: npx jest --config ./test/jest.config.js --testMatch '**/test/unit/**/*.spec.ts' --runInBand --json --outputFile=unit-results.json
-      - name: Pruebas de integración
-        run: npx jest --config ./test/jest.config.js --testMatch '**/test/integration/**/*.spec.ts' --runInBand --json --outputFile=integration-results.json
-      - name: Pruebas E2E HTTP y WebSocket
-        run: npx jest --config ./test/jest.config.js --testMatch '**/test/e2e/**/*.e2e-spec.ts' --runInBand --json --outputFile=e2e-results.json
-      - name: Exigir al menos 15 casos por categoría
+      - name: Ejecutar categoría
+        run: node test/run-category.cjs ${{ matrix.category }}
+      - name: Pruebas unitarias adicionales de SQA
+        if: matrix.category == 'unit'
+        run: npm run test:unit:qa
+      - name: Comprobar mínimo y publicar resumen
+        env:
+          CATEGORY: ${{ matrix.category }}
         run: |
           node - <<'NODE'
-          for (const kind of ['unit', 'integration', 'e2e']) {
-            const result = require(`./${kind}-results.json`);
-            console.log(`${kind}: ${result.numPassedTests} aprobadas de ${result.numTotalTests}`);
-            if (!result.success || result.numPassedTests < 15) process.exitCode = 1;
+          const fs = require('fs');
+          const kind = process.env.CATEGORY;
+          const result = require(`./${kind}-results.json`);
+          let passed = result.numPassedTests;
+          if (kind === 'unit') {
+            const qa = require('./test/qa-unit/results/results.json');
+            if (!qa.success || qa.numPendingTests) process.exit(1);
+            passed += qa.numPassedTests;
           }
+          if (!result.success || result.numPendingTests || passed < 30) process.exit(1);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${kind}\n\n${passed} pruebas aprobadas.\n`);
           NODE
       - name: Guardar resultados
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: trifobet-test-results
-          path: trifobet-backend/*-results.json
+          name: trifobet-${{ matrix.category }}-results
+          path: |
+            trifobet-backend/*-results.json
+            trifobet-backend/test/qa-unit/results/results.json
+            trifobet-backend/test/qa-unit/results/informe-unitarias.html
           if-no-files-found: ignore
+
+  mobile:
+    name: Configuración de app Flutter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.6'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+        working-directory: TrifoBetApp
+      - run: flutter test --dart-define=API_BASE_URL=http://192.0.2.10/api
+        working-directory: TrifoBetApp
 
   frontend-build:
     name: Compilar ${{ matrix.name }}

@@ -1,0 +1,12 @@
+Pruebas importadas desde D:\SQA\ExamenFinal\TrifoBet-Auto.
+
+Por solicitud del usuario se excluyeron las cuatro suites que fallaron al
+ejecutarlas contra esta versión del proyecto:
+02-apuestas/core.spec.ts
+02-apuestas/cashout.spec.ts
+02-apuestas/simulador.spec.ts
+03-casino/validaciones-defectos.spec.ts
+
+Los originales se conservan en SQA. No se contabilizan como aprobados.
+Las suites de Cypress y QA con escritura real en Supabase no forman parte
+de esta incorporación verificada. Se conservan en el proyecto de SQA.

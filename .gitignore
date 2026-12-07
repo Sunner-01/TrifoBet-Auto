@@ -220,5 +220,16 @@ trifobet-backend/.data/
 *.md
 *.MD
 
+# QA y app: dependencias reproducibles, sin resultados ni datos privados
+!qa/package-lock.json
+!TrifoBetApp/pubspec.lock
+qa/results/
+qa/performance/results/
+trifobet-backend/test/qa-unit/results/
+trifobet-backend/test/qa-integration/results/
+TrifoBetApp/linux/flutter/ephemeral/
+TrifoBetApp/windows/flutter/ephemeral/
+TrifoBetApp/macos/Flutter/ephemeral/
+
 # Certificado CA publico requerido por el Dockerfile del backend
 !trifobet-backend/supabase-root-ca.crt
