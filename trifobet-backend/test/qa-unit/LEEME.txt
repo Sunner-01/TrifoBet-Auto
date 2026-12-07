@@ -1,0 +1,73 @@
+TRIFOBET — SUITE UNITARIA QA
+
+Ejecutar desde PowerShell:
+
+Set-Location 'D:\SQA\ExamenFinal\TrifoBet-Auto\trifobet-backend'
+npm run test:unit:qa
+
+Con cobertura:
+npm run test:unit:qa:cov
+
+Por sección (ejemplo: casino):
+npm run test:unit:qa -- --testPathPatterns=03-casino
+
+Un caso con todas sus variantes:
+npm run test:unit:qa -- --testNamePattern=UNI-152
+
+SECCIONES
+01-usuarios: autenticación, registro, DTO, edad, contraseñas, perfil, KYC y JWT.
+02-apuestas: creación, cuotas combinadas, liquidación, cashout, historial y cupones.
+03-casino: Blackjack, tragamonedas, Plinko, Chicken Road, Nebula, favoritos y catálogo.
+04-billetera: solicitudes de recarga, parser Yape, retiros, depósitos e historial.
+05-comunicacion: chat global en vivo y tickets de soporte, diferenciados en los casos.
+06-administracion: autorización, verificación, usuarios, personal, juegos, apuestas, dashboard y reportes.
+07-deportes: generación de cuotas, adaptador API y caché de partidos.
+08-comunes: geolocalización, paginación y subida de imágenes.
+09-web-cliente: funciones puras de imágenes, etiquetas y agrupación del cupón.
+10-web-administrador: formato de identificadores de apuestas.
+
+ALCANCE Y AISLAMIENTO
+Los casos UNI-001 a UNI-014 corresponden al catálogo inicial del plan.
+Los demás amplían reglas y ramas revisadas en el código. Un identificador puede
+tener varias variantes; el informe distingue identificadores de pruebas ejecutables.
+La suite prueba código real con colaboradores simulados. No necesita Docker,
+credenciales de administrador, base de datos ni clave de API Football.
+No valida la interfaz completa ni reemplaza pruebas de integración, E2E,
+compatibilidad, usabilidad o performance. Las pruebas de frontend de esta suite
+son funciones puras, no renderizado de componentes ni recorridos de navegador.
+No debe interpretarse el número de casos como cobertura exhaustiva del proyecto.
+La cobertura instrumental permite localizar líneas, funciones y ramas pendientes.
+
+Jest y ts-jest se usan desde las dependencias ya instaladas del backend.
+Supabase y los proveedores externos se simulan; la configuración usa placeholders.
+Se bloquean conexiones TCP y fetch durante cada caso. Relojes y aleatoriedad se
+controlan cuando el resultado depende del tiempo o del azar. Los cupones usan
+archivos simulados: no se escribe en .data de la aplicación.
+No se modificó la lógica de negocio ni se sustituyeron las pruebas anteriores.
+Los comandos originales test:unit, test:integration y test:e2e:all siguen disponibles.
+
+RESULTADOS
+test/qa-unit/results/results.json: salida original de Jest de la última ejecución.
+test/qa-unit/results/informe-unitarias.html: resultados por sección y detalle.
+test/qa-unit/results/bugs-unitarias.html: defectos reproducidos con pasos y evidencia.
+test/qa-unit/results/bugs-unitarias.json: registro estructurado de defectos.
+test/qa-unit/results/coverage/index.html: cobertura de la ejecución con --coverage.
+test/qa-unit/results/history/: resultados JSON anteriores.
+
+Cada ejecución, incluso filtrada, reemplaza el informe principal con su propio
+alcance. El JSON anterior se conserva en history. La cobertura se actualiza solo
+cuando se utiliza --coverage; si se ejecuta sin ella, corresponde a la última
+ejecución que la generó. Para el informe final completo ejecutar test:unit:qa:cov.
+La cobertura incluye src del backend excepto pruebas, módulos y main. No es una
+medida de cobertura de requisitos o pantallas. Consultar cada archivo en el HTML.
+
+DEFECTOS ABIERTOS
+UNI-152: Chicken Road acepta 0, -10 y NaN como apuesta.
+UNI-153: Nebula acepta 0, -10 y NaN como apuesta.
+UNI-154: Chicken Road concatena saldo textual al sumar un premio.
+UNI-155: el servicio de perfil acepta una fecha no interpretable.
+Estos casos mantienen el resultado esperado correcto. El comando devuelve código
+1 mientras existan fallos; no se deben omitir ni cambiar para simular aprobación.
+El alcance demostrado es unitario con mocks; falta contrastarlo en integración/E2E.
+No se corrigen errores de aplicación dentro de esta campaña, según lo acordado.
+El plan Word se actualizará al final de la campaña, no en esta entrega.
