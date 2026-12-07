@@ -5,7 +5,11 @@ jest.mock('@supabase/supabase-js');
 
 describe('No funcionales: seguridad, límites y respuesta concurrente', () => {
   let ctx: Awaited<ReturnType<typeof testApp>>;
-  beforeAll(async () => { ctx = await testApp(); });
+  beforeAll(async () => {
+    ctx = await testApp();
+    // Un servidor compartido evita cierres entre peticiones concurrentes.
+    await ctx.app.listen(0, '127.0.0.1');
+  });
   afterAll(async () => { await ctx.app.close(); });
   const jwt = new JwtService({ secret: 'test-secret-for-jest' });
   const headers = [
